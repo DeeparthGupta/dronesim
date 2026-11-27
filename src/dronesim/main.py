@@ -18,18 +18,11 @@ CURSOR_BORDER_COLOR = pygame.Color("#B4DCFF")
 
 class World:
     def __init__(self, height, width):
-        if (
-            not isinstance(height, int)
-            or isinstance(height, bool)
-            or not isinstance(width, int)
-            or isinstance(width, bool)
-            or height <= 0
-            or width <= 0
-        ):
+        if not positive_integer_check(height) or not positive_integer_check(width):
             raise ValueError("Dimensions must be positive integers")
 
-        self.height = height
-        self.width = width
+        self.height = int(height)
+        self.width = int(width)
 
     def contains(self, position):
         x, y = position
@@ -41,23 +34,38 @@ def cell_rect(x, y, cell_side):
     return pygame.Rect(x * cell_side, y * cell_side, cell_side, cell_side)
 
 
-def positive_integer(value):
+def positive_integer_check(value):
+    """Return whether a value represents a positive integer without truncation."""
+    if isinstance(value, bool):
+        return False
+
     try:
         dimension = int(value)
-    except ValueError as error:
-        raise argparse.ArgumentTypeError("must be an integer") from error
+        if dimension <= 0:
+            return False
 
-    if dimension <= 0:
+        # Successful conversion validates integer text without comparing it to an int
+        if isinstance(value, (str, bytes, bytearray)):
+            return True
+
+        # Reject values truncated by int like 1.5
+        return bool(value == dimension)
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def positive_integer_argument(value):
+    if not positive_integer_check(value):
         raise argparse.ArgumentTypeError("must be a positive integer")
 
-    return dimension
+    return int(value)
 
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--width", type=positive_integer, default=10)
-    parser.add_argument("--height", type=positive_integer, default=10)
-    parser.add_argument("--cell-side", type=positive_integer, default=32)
+    parser.add_argument("--width", type=positive_integer_argument, default=10)
+    parser.add_argument("--height", type=positive_integer_argument, default=10)
+    parser.add_argument("--cell-side", type=positive_integer_argument, default=32)
     return parser.parse_args(argv)
 
 
@@ -120,7 +128,7 @@ def main():
             pygame.draw.rect(screen, CURSOR_BORDER_COLOR, rect, 2)
 
             pygame.display.flip()
-            clock.tick(60)
+            clock.tick_busy_loop(60)
 
     finally:
         pygame.quit()
